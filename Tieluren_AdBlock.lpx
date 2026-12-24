@@ -1,0 +1,21 @@
+#!name = 铁路人去广告
+#!desc = 处理铁路人广告配置和上海领业广告请求。需保留本机脚本 tieluren_adsettings.js，并开启复写、脚本和 MitM。
+#!author = Hart & GPT
+#!date = 2026-12-24
+#!tag = 去广告
+
+[Rule]
+# 沿用原有广告平台拦截范围，避免依赖其他插件。
+DOMAIN-SUFFIX,shanghailingye.cn,REJECT
+
+[Rewrite]
+# 避免广告设置返回 304。广告地图接口在本机返回空对象。
+request if ${url} ~= /^https:\/\/shanghai\.haien\.online\/api\/v1\/setting\/adSettings(?:\?.*)?$/i then request.header.del("If-None-Match")
+request if ${url} ~= /^https:\/\/api\.shanghailingye\.cn\/ad\/map(?:\?.*)?$/i then reject_dict(200)
+
+[Script]
+# 继续使用设备上现有的响应处理脚本。
+response if ${url} ~= /^https:\/\/shanghai\.haien\.online\/api\/v1\/setting\/adSettings(?:\?.*)?$/i then script("tieluren_adsettings.js") with tag="铁路人 · 广告设置", timeout=60, requires_body=true
+
+[Mitm]
+hostname = shanghai.haien.online, api.shanghailingye.cn
